@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Draft Overlay - Minimal Thai</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: transparent;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: #fff;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* ==========================================================================
+           1. หน้าตั้งค่าแบบมินิมอล (SETUP PAGE) 
+           ========================================================================= */
+        #setup-page {
+            background-color: #12141c;
+            width: 100vw;
+            height: 100vh;
+            padding: 30px;
+            box-sizing: border-box;
+            overflow-y: auto;
+            display: block;
+        }
+
+        .setup-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .setup-header h2 {
+            font-weight: 400;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+
+        .setup-header p {
+            color: #666a7a;
+            font-size: 13px;
+            margin: 0;
+        }
+
+        .setup-section {
+            background: #1a1d28;
+            padding: 20px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+
+        .setup-title {
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            margin-bottom: 15px;
+            color: #a0a5b5;
+        }
+
+        .upload-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .upload-box {
+            background: #0f1118;
+            border: 1px dashed #333846;
+            border-radius: 4px;
+            width: 90px;
+            height: 120px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .upload-box input[type="file"] {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .upload-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            position: absolute;
+            top: 0;
+            left: 0;
+            border-radius: 3px;
+            display: none;
+        }
+
+        .upload-box span {
+            font-size: 11px;
+            color: #4e5366;
+            pointer-events: none;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            background: #ffffff;
+            color: #12141c;
+            border: none;
+            padding: 10px 20px;
+            font-size: 12px;
+            font-weight: 600;
+            border-radius: 4px;
+            cursor: pointer;
+            letter-spacing: 0.5px;
+            transition: opacity 0.2s;
+        }
+        button:hover { opacity: 0.9; }
+        button.btn-success { background: #ffffff; color: #12141c; width: 100%; font-size: 14px; padding: 15px; margin-top: 20px; }
+        button.btn-danger { background: #ff4d4d; color: #fff; }
+
+        /* ==========================================================================
+           2. หน้าแสดงผลสตรีมมินิมอล (DISPLAY PAGE)
+           ========================================================================== */
+        #display-page {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            display: none;
+        }
+
+        .bottom-overlay-bar {
+            width: 100vw;
+            height: 140px;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 40px;
+            box-sizing: border-box;
+        }
+
+        .section-left { display: flex; align-items: center; gap: 10px; width: 45%; }
+        
+        .section-center { 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            gap: 20px; 
+            width: 10%; 
+            height: 50%;
+            border-left: 1px solid rgba(255,255,255,0.1); 
+            border-right: 1px solid rgba(255,255,255,0.1); 
+        }
+        
+        .section-right { display: flex; align-items: center; justify-content: flex-end; gap: 10px; width: 45%; }
+
+        /* สล็อตตัวละคร */
+        .char-slot {
+            width: 75px;
+            height: 105px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 2px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .char-slot img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            opacity: 0;
+            transform: scale(1.2);
+        }
+
+        /* แอนิเมชันนุ่มนวล */
+        .animate-fade-in {
+            animation: softAppear 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        }
+
+        .ban-group { display: flex; flex-direction: column; gap: 4px; }
+        .ban-slot { width: 32px; height: 32px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.1); border-radius: 2px; overflow: hidden; }
+
+        /* แอนิเมชันสำหรับรูปโดนแบน */
+        .ban-slot img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0;
+            animation: softAppearBan 0.4s ease-out forwards;
+        }
+
+        /* ป้ายบอกฝั่งภาษาไทยแบบมินิมอล แนวตั้ง */
+        .side-label { font-size: 11px; font-weight: 500; writing-mode: vertical-rl; letter-spacing: 2px; color: #ffffff; opacity: 0.2; }
+
+        /* ==========================================================================
+           3. MINIMAL KEYFRAMES
+           ========================================================================== */
+        @keyframes softAppear {
+            0% { opacity: 0; transform: scale(1.15); filter: brightness(1.5); }
+            100% { opacity: 1; transform: scale(1); filter: brightness(1); }
+        }
+
+        @keyframes softAppearBan {
+            0% { opacity: 0; transform: scale(0.8); filter: grayscale(1) opacity(0); }
+            100% { opacity: 0.5; transform: scale(1); filter: grayscale(1) opacity(0.5); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. หน้าตั้งค่า (SETUP PAGE) -->
+    <div id="setup-page">
+        <div class="setup-header">
+            <h2>DRAFT CONTROL PANEL</h2>
+            <p>อัปโหลดรูปภาพตัวละครเพื่อแสดงผลบนแถบสตรีมด้านล่าง</p>
+        </div>
+
+        <!-- ฝั่งผู้รอดชีวิต -->
+        <div class="setup-section">
+            <div class="setup-title" style="color: #ffffff;">ฝั่งผู้รอดชีวิต</div>
+            <div style="font-size: 12px; margin-bottom: 8px; color: #666;">รูปตัวละครที่โดนแบน (สูงสุด 2 ช่อง):</div>
+            <div class="upload-grid">
+                <div class="upload-box"><span>แบน 1</span><input type="file" accept="image/*" onchange="previewImage(this, 's-ban1-view')"><img id="s-ban1-view"></div>
+                <div class="upload-box"><span>แบน 2</span><input type="file" accept="image/*" onchange="previewImage(this, 's-ban2-view')"><img id="s-ban2-view"></div>
+            </div>
+            
+            <div style="font-size: 12px; margin: 15px 0 8px 0; color: #666;">รูปตัวละครที่เลือกเล่น (1 - 4 ช่อง):</div>
+            <div class="upload-grid" id="left-pick-uploads">
+                <div class="upload-box"><span>ช่อง 1</span><input type="file" accept="image/*" class="l-pick-file" onchange="previewImage(this)"><img class="preview-img"></div>
+                <div class="upload-box"><span>ช่อง 2</span><input type="file" accept="image/*" class="l-pick-file" onchange="previewImage(this)"><img class="preview-img"></div>
+            </div>
+            <div class="action-buttons">
+                <button type="button" onclick="addLeftUploadSlot()">+ เพิ่มช่องตัวละคร</button>
+                <button type="button" class="btn-danger" onclick="removeLeftUploadSlot()">- ลบช่องล่าสุด</button>
+            </div>
+        </div>
+
+        <!-- ฝั่งผู้ล่า -->
+        <div class="setup-section">
+            <div class="setup-title" style="color: #ffffff;">ฝั่งผู้ล่า</div>
+            <div style="font-size: 12px; margin-bottom: 8px; color: #666;">รูปตัวละครที่โดนแบน (สูงสุด 1 ช่อง):</div>
+            <div class="upload-grid">
+                <div class="upload-box"><span>แบน 1</span><input type="file" accept="image/*" onchange="previewImage(this, 'h-ban1-view')"><img id="h-ban1-view"></div>
+            </div>
+
+            <div style="font-size: 12px; margin: 15px 0 8px 0; color: #666;">รูปตัวละครที่เลือกเล่น:</div>
+            <div class="upload-grid">
+                <div class="upload-box" style="width: 85px; height: 115px;"><span>เลือกผู้ล่า</span><input type="file" accept="image/*" onchange="previewImage(this, 'h-pick1-view')"><img id="h-pick1-view"></div>
+            </div>
+        </div>
+
+        <button class="btn-success" onclick="applyAndShow()">สร้างแถบแสดงผลมินิมอล</button>
+    </div>
+
+
+    <!-- 2. หน้าแสดงผลสตรีม (DISPLAY PAGE) -->
+    <div id="display-page">
+        <div class="bottom-overlay-bar">
+            
+            <!-- ซ้าย: ผู้รอดชีวิต -->
+            <div class="section-left">
+                <div class="side-label">ผู้รอดชีวิต</div>
+                <div id="left-display-grid" style="display: flex; gap: 10px;"></div>
+            </div>
+
+            <!-- กลาง: ช่องแบน -->
+            <div class="section-center">
+                <div class="ban-group">
+                    <div class="ban-slot" id="d-s-ban1"></div>
+                    <div class="ban-slot" id="d-s-ban2"></div>
+                </div>
+                <div class="ban-group">
+                    <div class="ban-slot" id="d-h-ban1"></div>
+                </div>
+            </div>
+
+            <!-- ขวา: ผู้ล่า -->
+            <div class="section-right">
+                <div class="char-slot" id="d-h-pick1"></div>
+                <div class="side-label">ผู้ล่า</div>
+            </div>
+
+        </div>
+        
+        <!-- ปุ่มแก้ไขแบบจางมากซ้ายบน -->
+        <button onclick="backToSetup()" style="position: absolute; top: 10px; left: 10px; opacity: 0.05; background: none; color: #fff; padding: 5px; font-size: 10px;">EDIT</button>
+    </div>
+
+    <script>
+        function previewImage(input, targetId) {
+            const file = input.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    let imgElement;
+                    if (targetId) {
+                        imgElement = document.getElementById(targetId);
+                    } else {
+                        imgElement = input.parentElement.querySelector('.preview-img');
+                    }
+                    imgElement.src = e.target.result;
+                    imgElement.style.display = 'block';
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function addLeftUploadSlot() {
+            const container = document.getElementById('left-pick-uploads');
+            const currentSlots = container.getElementsByClassName('l-pick-file').length;
+            if (currentSlots < 4) {
+                const newBox = document.createElement('div');
+                newBox.className = 'upload-box';
+                newBox.innerHTML = `<span>ช่อง ${currentSlots + 1}</span><input type="file" accept="image/*" class="l-pick-file" onchange="previewImage(this)"><img class="preview-img">`;
+                container.appendChild(newBox);
+            }
+        }
+
+        function removeLeftUploadSlot() {
+            const container = document.getElementById('left-pick-uploads');
+            const boxes = container.getElementsByClassName('upload-box');
+            if (boxes.length > 1) {
+                container.removeChild(boxes[boxes.length - 1]);
+            }
+        }
+
+        function applyAndShow() {
+            document.getElementById('setup-page').style.display = 'none';
+            document.getElementById('display-page').style.display = 'flex';
+
+            // ส่งรูปฝั่งแบนและฝั่งฮันเตอร์พิก พร้อมเปิดใช้งานแอนิเมชันหลัก
+            transferImage('s-ban1-view', 'd-s-ban1');
+            transferImage('s-ban2-view', 'd-s-ban2');
+            transferImage('h-ban1-view', 'd-h-ban1');
+            transferImage('h-pick1-view', 'd-h-pick1', 'animate-fade-in');
+
+            const displayGrid = document.getElementById('left-display-grid');
+            displayGrid.innerHTML = '';
+            
+            const previewImages = document.getElementById('left-pick-uploads').getElementsByClassName('preview-img');
+            for (let i = 0; i < previewImages.length; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'char-slot';
+                
+                // แก้ไขการตรวจสอบ src ให้ถูกต้อง (เช็กว่ามี base64 data อยู่จริงหรือไม่)
+                if (previewImages[i] && previewImages[i].getAttribute('src')) {
+                    const img = document.createElement('img');
+                    img.src = previewImages[i].src;
+                    img.className = 'animate-fade-in';
+                    img.style.animationDelay = `${i * 0.1}s`;
+                    slot.appendChild(img);
+                }
+                displayGrid.appendChild(slot);
+            }
+        }
+
+        function transferImage(sourceImgId, targetContainerId, animationClass) {
+            const sourceImg = document.getElementById(sourceImgId);
+            const targetContainer = document.getElementById(targetContainerId);
+            targetContainer.innerHTML = ''; 
+            
+            // แก้ไขการตรวจจับแอตทริบิวต์ src เพื่อไม่ให้บล็อกอนิเมชันแสดงผล
+            if (sourceImg && sourceImg.getAttribute('src')) {
+                const newImg = document.createElement('img');
+                newImg.src = sourceImg.src;
+                if (animationClass) {
+                    newImg.className = animationClass;
+                } else {
+                    // หากไม่มีคลาสพิเศษ ให้แสดงผลรูปภาพทันที (สำหรับฝั่ง Ban)
+                    newImg.style.opacity = '0.5'; 
+                }
+                targetContainer.appendChild(newImg);
+            }
+        }
+
+        function backToSetup() {
+            document.getElementById('setup-page').style.display = 'block';
+            document.getElementById('display-page').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
